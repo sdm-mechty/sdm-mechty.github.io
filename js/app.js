@@ -233,16 +233,16 @@
       if (g.monthly === 0 && g.start < g.price) verdict = "Укажите, сколько вы откладываете каждый месяц.";
       else if (p === null && d === null) verdict = "С таким взносом цену не догнать: она растёт быстрее. Увеличьте взнос или выберите цель дешевле.";
       else if (d === 0) verdict = "Денег уже хватает, можно покупать.";
-      else if (p === null) verdict = "В копилке не накопить: цена растёт быстрее. На вкладе цель будет через " + d + " мес.";
+      else if (p === null) verdict = "В копилке не накопить: цена растёт быстрее. На вкладе цель будет через " + d + NB + "мес.";
       else if (d === p) verdict = "Срок одинаковый, но на вкладе останется больше денег.";
-      else if (d < p) verdict = "Вклад быстрее копилки на " + (p - d) + " мес.";
+      else if (d < p) verdict = "Вклад быстрее копилки на " + (p - d) + NB + "мес.";
       else verdict = "Копилка оказалась быстрее. Проверьте ставку вклада.";
       var win = d !== null && (p === null || d < p) ? "deposit" : p !== null && (d === null || p < d) ? "piggy" : "";
       var need = F.neededMonthly(g.price, g.start, g.rate, g.inflation, g.target);
       var targetPrice = F.priceAt(F.toKop(g.price), g.inflation, g.target);
       function stat(key, label) {
         var m = key === "piggy" ? p : d, sub = "";
-        if (m) sub = monthLabel(m) + " · " + (key === "piggy" ? "цена " + rub(r.rows[m].price) : "проценты " + rub(r.rows[m].total));
+        if (m) sub = monthLabel(m) + ", " + (key === "piggy" ? "цена " + rub(r.rows[m].price) : "проценты " + rub(r.rows[m].total));
         else if (m === null) sub = key === "piggy" ? "цена растёт быстрее, чем копилка" : "взноса не хватает";
         return '<div class="stat' + (win === key ? " win" : "") + '"><span class="stat-k"><i class="key ' + key + '"></i>' + label +
           (win === key ? "<em>быстрее</em>" : "") + "</span><strong>" + monthsText(m) + '</strong><span class="stat-sub">' + sub + "</span></div>";
@@ -254,7 +254,7 @@
       return errorsBox(errs) +
         '<div class="stats">' + stat("piggy", "Копилка") + stat("deposit", "Вклад") + "</div>" +
         '<p class="verdict">' + verdict + "</p>" + chartHTML(r) +
-        '<div class="card plan"><p class="plan-k">Успеть за ' + g.target + " мес. · " + monthLabel(g.target) + "</p>" +
+        '<div class="card plan"><p class="plan-k">Как купить через ' + g.target + NB + "мес. (" + monthLabel(g.target) + ")</p>" +
         '<div class="plan-row"><div><span>на вклад</span><strong>' + rub(need[0]) + "</strong></div><div><span>в копилку</span><strong>" + rub(need[1]) +
         "</strong></div><div><span>цена к этому времени</span><strong>" + rub(targetPrice) + "</strong></div></div>" +
         '<p class="hint">Сколько откладывать каждый месяц, чтобы успеть.</p></div>' +
@@ -297,7 +297,7 @@
       if (!mm) return;
       var left = mm / last * 100, topPct = 100 - rows[mm][key] / 100 / ymax * 100;
       dots += '<span class="dot ' + key + '" style="left:' + left.toFixed(2) + "%;top:" + topPct.toFixed(2) + '%"></span>';
-      if (key === "deposit") dots += '<span class="dot-label' + (left > 70 ? " left" : "") + '" style="left:' + left.toFixed(2) + "%;top:" + topPct.toFixed(2) + '%">цель · ' + mm + NB + "мес.</span>";
+      if (key === "deposit") dots += '<span class="dot-label' + (left > 70 ? " left" : "") + '" style="left:' + left.toFixed(2) + "%;top:" + topPct.toFixed(2) + '%">цель: ' + mm + NB + "мес.</span>";
     });
     var w = 1000 / last;
     var hits = rows.map(function (x) {   // невидимые полосы для подсказки при наведении
@@ -361,13 +361,13 @@
           var row = sim.rows[sim.dm], own = row.price - row.total;
           own = row.price - row.total + row.tax;          // налог с процентов вклада тоже платим из своих денег
           saving = { months: sim.dm, price: row.price, interest: row.total, tax: row.tax, diff: res.total - own };
-          bars.push(["Накопить на вкладе и купить через " + sim.dm + " мес.", own]);
+          bars.push(["Накопить на вкладе и купить через " + sim.dm + NB + "мес.", own]);
         }
       }
       var top = Math.max.apply(null, [1].concat(bars.map(function (b) { return b[1]; })));
       var note = "";
       if (saving) {
-        note = '<p class="note">Если каждый месяц класть на вклад сумму платежа, покупка случится через ' + saving.months + " мес. Цена вырастет до " + rub(saving.price) +
+        note = '<p class="note">Если каждый месяц класть на вклад сумму платежа, покупка случится через ' + saving.months + NB + "мес. Цена вырастет до " + rub(saving.price) +
           ", но " + rub(saving.interest) + " из неё оплатят проценты вклада. " +
           (saving.diff > 0 ? "Кредит дороже на <b>" + rub(saving.diff) + "</b>: это цена того, что вещь ваша сразу." : "В этом случае кредит не дороже накопления.") + "</p>" +
           '<p class="hint">Ставка вклада ' + num(g.rate, 1) + NB + "% и инфляция " + num(g.inflation, 1) + NB + "% взяты со страницы «Накопления».</p>";
@@ -448,12 +448,12 @@
   /* ---------- 4. Вклады ---------- */
   function depositTaxBox(d, best) {
     var nm = "«" + esc(best.name) + "»", fine = TAX_LAW + " Лимит общий для всех вкладов и накопительных счетов человека.";
-    if (best.res.tax) return taxBox({ title: "Налог с процентов · " + nm, on: true,
+    if (best.res.tax) return taxBox({ title: "Налог с процентов по вкладу " + nm, on: true,
       before: ["доход до налога", rub(best.res.income)], tax: ["налог (НДФЛ)", rub(best.res.tax)], total: ["итого в конце срока", rub(best.res.final - best.res.tax)],
       note: "Налог берут с процентов сверх " + taxFreeText() + ": 13" + NB + "%, а с части больше 2,4" + NB + "млн ₽ — 15" + NB + "%. " +
         (best.cap === "end" ? "Проценты приходят в конце срока, поэтому весь доход попадает в один год. " : "") + "Налог по каждому вкладу — в таблице выше.", fine: fine });
     var start = taxStart(best.rate, best.cap, d.months);
-    return taxBox({ title: "Налог с процентов · " + nm, on: false,
+    return taxBox({ title: "Налог с процентов по вкладу " + nm, on: false,
       start: start ? "Налог начинается, если положить на " + nm + " больше ≈" + NB + "<b>" + rub(start) + "</b>: тогда проценты за год будут больше " + rub(F.TAX.free) + ", и сайт сам посчитает налог и итог после налога."
         : "Налог берут только с процентов, а при ставке 0" + NB + "% процентов нет.",
       meter: start ? { have: F.toKop(d.amount), need: start, text: "Сейчас на вкладе " + rub(F.toKop(d.amount)) } : null, fine: fine });
@@ -501,9 +501,9 @@
           "</td><td>" + rub(o.res.tax) + "</td><td>" + rub(o.res.net) + "</td><td>" + num(o.res.eff, 2) + NB + "%</td></tr>";
       }).join("");
       return errorsBox(errs) +
-        '<div class="stats"><div class="stat win"><span class="stat-k">Выгоднее всего<em>лучший</em></span><strong>' + esc(best.name) + '</strong><span class="stat-sub">доход ' + rub(best.res.net) + " после налога за " + d.months + " мес.</span></div>" +
+        '<div class="stats"><div class="stat win"><span class="stat-k">Выгоднее всего<em>лучший</em></span><strong>' + esc(best.name) + '</strong><span class="stat-sub">доход ' + rub(best.res.net) + " после налога за " + d.months + NB + "мес.</span></div>" +
         '<div class="stat"><span class="stat-k">В конце срока</span><strong>' + rub(best.res.final - best.res.tax) + '</strong><span class="stat-sub">' +
-        (best.res.tax ? "после налога · до налога " + rub(best.res.final) : "налога нет — проценты меньше " + taxFreeText()) + "</span></div></div>" +
+        (best.res.tax ? "после налога, до налога " + rub(best.res.final) : "налога нет — проценты меньше " + taxFreeText()) + "</span></div></div>" +
         '<div class="card"><h2 class="card-title">Доход после налога</h2><div class="bars">' +
         offers.map(function (o) { return bar(esc(o.name) + "<small>" + num(o.rate, 1) + NB + "%, " + capText(o.cap) + "</small>", o.res.net, top, o !== best); }).join("") + "</div></div>" +
         '<div class="card"><h2 class="card-title">Подробно</h2><div class="table-wrap plain"><table><thead><tr><th>Вклад</th><th>Ставка</th><th>Доход</th><th>Налог</th><th>После налога</th><th>На самом деле за год</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
@@ -548,7 +548,7 @@
       var ruleM = F.simulate(g.price, g.start, parts[2].rec / 100, g.rate, g.inflation).dm;
       var chip = { ok: "в норме", high: "больше нормы", low: "меньше нормы" };
       var rows = parts.map(function (p) {
-        return '<div class="brow"><div class="brow-name"><strong>' + p.label + "</strong><span>" + rub(p.actual) + " · норма " + rub(p.rec) + "</span></div>" +
+        return '<div class="brow"><div class="brow-name"><strong>' + p.label + "</strong><span>" + rub(p.actual) + ", норма " + rub(p.rec) + "</span></div>" +
           '<div class="btrack" title="Сейчас ' + num(p.actualPct) + " %, по правилу " + p.share + ' %"><span class="bfill ' + p.status + '" style="width:' + pct(p.actualPct) + '"></span><span class="bmark" style="left:' + p.share + '%"></span></div>' +
           '<div class="brow-pct"><strong>' + num(p.actualPct) + NB + '%</strong><span class="chip ' + p.status + '">' + chip[p.status] + "</span></div></div>";
       }).join("");
@@ -727,7 +727,7 @@
         var p = x.price ? Math.min(100, x.saved / x.price * 100) : 0, done = x.saved >= x.price;
         var m = done ? 0 : F.simulate(x.price, x.saved, x.monthly, g.rate, g.inflation).dm;
         if (!done && m !== null && (soon === null || m < soon.m)) soon = { m: m, name: x.name };
-        var when = done ? '<span class="done-chip">цель достигнута</span>' : m === null ? "взноса не хватает" : "через <b>" + m + NB + "мес.</b> · " + monthLabel(m);
+        var when = done ? '<span class="done-chip">цель достигнута</span>' : m === null ? "взноса не хватает" : "через <b>" + m + NB + "мес.</b>, " + monthLabel(m);
         return '<div class="g-row' + (done ? " done" : "") + '"><p class="g-name"><i style="--c:' + GOAL_COLORS[i % GOAL_COLORS.length] + '">' + esc(x.name.charAt(0).toUpperCase()) +
           "</i><span>" + esc(x.name) + '</span></p><span class="g-pct">' + num(p) + NB + "%</span>" +
           '<div class="g-bar" role="progressbar" aria-valuenow="' + Math.round(p) + '" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(x.name) + '"><span style="width:' + p.toFixed(1) + '%"></span></div>' +
@@ -804,7 +804,7 @@
         return "<i class=\"" + (a === undefined ? (i === q.i ? "now" : "") : a === x[2] ? "ok" : "no") + "\"></i>";
       }).join("");
       return '<p class="form-group">Прогресс</p><div class="q-progress" aria-hidden="true">' + bars + "</div>" +
-        '<div class="field wide"><span class="label">Верных ответов</span><strong style="font-size:1.6rem;font-variant-numeric:tabular-nums">' + quizScore() + " из " + QUIZ.length + "</strong></div>" +
+        '<div class="field wide"><span class="label">Верных ответов</span><strong style="font-size:1.1rem;font-variant-numeric:tabular-nums">' + quizScore() + " из " + QUIZ.length + "</strong></div>" +
         '<div class="field wide"><span class="label">Лучший результат</span><strong style="font-size:1.1rem">' + q.best + " из " + QUIZ.length + "</strong></div>" +
         '<button class="btn wide" type="button" data-quiz="restart">Начать заново</button>' +
         '<p class="hint">12 вопросов о вкладах, кредитах, инфляции и безопасности денег. Ответы проверяются сразу.</p>';
