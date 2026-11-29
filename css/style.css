@@ -1,7 +1,8 @@
 /* ОФОРМЛЕНИЕ САЙТА SDM — «Сколько до мечты?»
    Все цвета и шрифты заданы один раз в переменных (--bg, --accent, --font и т. д.).
    Фон — тёмно-зелёный и медленно «переливается» (блок .bg), по нему плывут монеты и купюры.
-   Шрифты базовые: заголовки — Georgia, текст — Verdana. Они уже есть на компьютере и телефоне.
+   Шрифт один — системный, без засечек (Segoe UI на Windows, San Francisco на iPhone и Mac,
+   Roboto на Android, в крайнем случае Arial). Он уже есть на устройстве, скачивать ничего не нужно.
    Правило размеров: заголовок всегда крупнее текста под ним.
    Правила @media (max-width: ...) перестраивают страницу для телефонов. */
 
@@ -26,15 +27,15 @@
   --hover: rgba(255, 255, 255, .06);
   --bar-muted: rgba(225, 245, 232, .22);
   --radius: 10px;
-  --font: Verdana, Geneva, Tahoma, sans-serif;
-  --display: Georgia, "Times New Roman", serif;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: var(--font);             /* заголовки тем же шрифтом, только жирнее и крупнее */
   color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--bg); }
-body { margin: 0; min-height: 100vh; background: transparent; color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.6; overflow-x: hidden; }
+body { margin: 0; min-height: 100vh; background: transparent; color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.55; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 h1, h2, p { margin: 0; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
@@ -93,23 +94,11 @@ a { color: inherit; }
 }
 
 /* ---------- переход между вкладками ----------
-   Шапка и фон остаются на месте, содержимое мягко сменяется,
-   а золотая подложка выбранной вкладки переезжает к новому пункту меню. */
-@view-transition { navigation: auto; }
-.bg { view-transition-name: bg; }
-.ticker { view-transition-name: ticker; }
-.top { view-transition-name: top; }
-.nav a[aria-current="page"] { view-transition-name: nav-pill; }
-::view-transition-old(root) { animation: vt-out .2s ease-in both; }
-::view-transition-new(root) { animation: vt-in .35s ease-out both; }
-::view-transition-group(nav-pill) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
-/* старые браузеры: содержимое плавно появляется, а при уходе — исчезает (класс leaving ставит app.js) */
+   Страница не перезагружается: app.js меняет только содержимое (main),
+   а фон, монеты, шапка и курсы остаются на месте. Новое содержимое просто быстро проявляется. */
+main.enter { animation: page-in .15s ease-out both; }
 @keyframes page-in { from { opacity: 0; } }
-html:not(.vt) main { animation: page-in .35s ease-out both; }
-main { transition: opacity .18s ease; }
-body.leaving main { opacity: 0; }
+h1:focus { outline: none; }
 
 /* ---------- строка курсов (прокручивается пальцем) ---------- */
 .ticker { border-bottom: 1px solid var(--line); background: rgba(2, 14, 10, .6); font-size: .8rem; }
@@ -138,11 +127,11 @@ body.leaving main { opacity: 0; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; flex: none; }
 .brand svg { width: 42px; height: 42px; flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
-.brand-text b { font-family: var(--display); font-weight: 700; font-size: 1.6rem; letter-spacing: .02em; color: var(--ink); }
-.brand-text small { font-family: var(--display); font-style: italic; font-size: .86rem; color: var(--muted); margin-top: 1px; }
+.brand-text b { font-weight: 800; font-size: 1.5rem; letter-spacing: .03em; color: var(--ink); }
+.brand-text small { font-size: .8rem; color: var(--muted); margin-top: 2px; }
 .nav { display: flex; gap: 2px; margin-left: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .nav::-webkit-scrollbar { display: none; }
-.nav a { padding: 8px 11px; border-radius: 6px; font-size: .86rem; color: var(--muted); text-decoration: none; white-space: nowrap; transition: color .2s, background-color .2s; }
+.nav a { padding: 8px 11px; border-radius: 6px; font-size: .92rem; color: var(--muted); text-decoration: none; white-space: nowrap; transition: color .2s, background-color .2s; }
 .nav a:hover { color: var(--ink); background: var(--soft); }
 .nav a[aria-current="page"] { color: var(--on-accent); background: var(--accent); font-weight: 700; }
 .nav a.new::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: 2px; }
@@ -154,7 +143,7 @@ body.leaving main { opacity: 0; }
 
 /* ---------- заголовок страницы ---------- */
 .intro { padding-block: 48px 28px; max-width: 720px; }
-h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3rem + 2.6vw, 3rem); line-height: 1.15; text-wrap: balance; }
+h1 { font-weight: 800; font-size: clamp(2rem, 1.3rem + 2.6vw, 3rem); line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
 .lead { margin-top: 14px; font-size: 1rem; color: var(--muted); max-width: 58ch; }
 
 /* ---------- раскладка: слева лист с формой, справа лист с результатами ---------- */
@@ -177,7 +166,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3re
 @media (max-width: 560px) { .results { padding: 0 18px 4px; } .card { padding: 20px 18px; } }
 
 /* Заголовки разделов — Georgia, крупнее текста */
-.card-title, .plan-k { font-family: var(--display); font-size: 1.3rem; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 12px; }
+.card-title, .plan-k { font-size: 1.25rem; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 12px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .card-head .card-title { margin: 0; }
 
@@ -197,7 +186,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3re
 .input.sel::after { content: "▾"; color: var(--muted); font-size: .8rem; padding-right: 12px; pointer-events: none; }
 .unit { padding-right: 12px; color: var(--muted); font-size: .87rem; white-space: nowrap; }
 .hint { font-size: .85rem; color: var(--muted); line-height: 1.55; }
-.form-group { font-family: var(--display); font-weight: 700; font-size: 1.15rem; margin-top: 4px; }
+.form-group { font-weight: 700; font-size: 1.15rem; margin-top: 4px; }
 .offer { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); }
 .offer.filled { animation: glow 1.6s ease-out; }
 @keyframes glow { from { background: var(--accent-soft); } to { background: transparent; } }
@@ -219,8 +208,8 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3re
 .stat { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; row-gap: 2px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); min-width: 0; }
 .stat:first-child { border-top: 0; padding-top: 0; }
 .stat:last-child { padding-bottom: 0; }
-.stat-k { grid-column: 1; display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 1.2rem; font-weight: 700; color: var(--ink); }
-.stat-k em { font-style: italic; font-weight: 400; font-size: 1rem; color: var(--accent-ink); }
+.stat-k { grid-column: 1; display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+.stat-k em { font-style: normal; font-weight: 400; font-size: .95rem; color: var(--accent-ink); }
 .stat strong { grid-column: 2; grid-row: 1; font-size: 1.05rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color .4s; }
 .stat.win strong { color: var(--accent-ink); }
 .stat.warn strong { color: var(--bad); }
@@ -229,7 +218,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3re
 .key.deposit { background: var(--s1); }
 .key.piggy { background: var(--s2); }
 .key.price { width: 14px; height: 2px; border-radius: 1px; background: var(--ink); }
-.verdict { font-family: var(--display); font-size: 1.3rem; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
+.verdict { font-size: 1.25rem; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
 .note { font-size: 1rem; margin-top: 10px; }
 .accent { color: var(--accent-ink); }
 .alert { background: var(--bad-soft); color: var(--bad); border-radius: 6px; padding: 12px 16px; font-size: .93rem; font-weight: 700; }
@@ -264,7 +253,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3re
   .x-axis span:nth-child(even) { display: none; }
 }
 .tip { position: fixed; z-index: 50; pointer-events: none; background: #F1F4EC; color: #0B2418; border-radius: 6px; padding: 10px 12px; font-size: .82rem; line-height: 1.6; font-variant-numeric: tabular-nums; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .7); }
-.tip b { display: block; margin-bottom: 2px; font-family: var(--display); font-size: .95rem; }
+.tip b { display: block; margin-bottom: 2px; font-size: .95rem; }
 .tip div { display: flex; align-items: center; gap: 8px; }
 .tip .key.price { background: #0B2418; }
 
@@ -286,7 +275,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 1.3re
 @media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
 
 /* ---------- таблицы ---------- */
-.months summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+.months summary { cursor: pointer; font-weight: 700; font-size: 1.15rem; }
 .table-wrap { margin-top: 14px; max-height: 360px; overflow: auto; }
 .table-wrap.plain { max-height: none; margin-top: 0; }
 table { width: 100%; border-collapse: collapse; font-size: .87rem; font-variant-numeric: tabular-nums; }
@@ -299,7 +288,7 @@ tr.goal td { background: var(--accent-soft); color: var(--accent-ink); font-weig
 .budget-rows { display: flex; flex-direction: column; gap: 18px; }
 .budget-rows + .hint, .col-labels + .hint { margin-top: 14px; }
 .brow { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr) minmax(0, 130px); gap: 16px; align-items: center; }
-.brow-name strong { display: block; font-family: var(--display); font-size: 1.1rem; }
+.brow-name strong { display: block; font-size: 1.1rem; }
 .brow-name span { font-size: .85rem; color: var(--muted); }
 .btrack { position: relative; height: 12px; border-radius: 3px; background: var(--soft-2); }
 .bfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--s1); }
@@ -336,8 +325,8 @@ tr.goal td { background: var(--accent-soft); color: var(--accent-ink); font-weig
 .offers-list { display: flex; flex-direction: column; }
 .o-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
 .o-row:first-child { border-top: 0; padding-top: 0; }
-.o-name { font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
-.o-name small { display: inline-block; margin-left: 8px; font-family: var(--font); font-size: .78rem; font-weight: 400; font-style: italic; color: var(--gold); vertical-align: 1px; }
+.o-name { font-weight: 700; font-size: 1.15rem; }
+.o-name small { display: inline-block; margin-left: 8px; font-size: .8rem; font-weight: 400; color: var(--gold); vertical-align: 1px; }
 .o-text { font-size: .9rem; color: var(--muted); margin-top: 3px; }
 .o-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 6px; font: 700 .87rem/1 var(--font); text-decoration: none; cursor: pointer; border: 1px solid var(--line); background: var(--soft); color: var(--ink); white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s; }
@@ -381,7 +370,7 @@ tr.goal td { background: var(--accent-soft); color: var(--accent-ink); font-weig
 .goals { display: flex; flex-direction: column; }
 .g-row { padding: 18px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; }
 .g-row:first-child { border-top: 0; padding-top: 0; }
-.g-name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 1.2rem; min-width: 0; }
+.g-name { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; min-width: 0; }
 .g-name i { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; flex: none; font: 700 1rem/1 var(--display); font-style: normal; color: #0B2418; background: var(--c, var(--s1)); }
 .g-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -408,7 +397,7 @@ tr.goal td { background: var(--accent-soft); color: var(--accent-ink); font-weig
 .q-progress i.no { background: var(--bad); }
 .q-progress i.now { background: var(--gold); }
 .q-num { font-size: .87rem; color: var(--muted); }
-.q-text { font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 1.1rem + .6vw, 1.55rem); line-height: 1.3; margin: 6px 0 18px; }
+.q-text { font-weight: 700; font-size: clamp(1.3rem, 1.1rem + .6vw, 1.55rem); line-height: 1.3; margin: 6px 0 18px; }
 .q-opts { display: flex; flex-direction: column; gap: 10px; }
 .q-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 50px; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: 400 1rem/1.4 var(--font); cursor: pointer; transition: background-color .2s, border-color .2s; }
 .q-opt:hover:not([disabled]) { background: var(--soft-2); border-color: rgba(200, 235, 215, .35); }
@@ -419,7 +408,7 @@ tr.goal td { background: var(--accent-soft); color: var(--accent-ink); font-weig
 .q-opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
 .q-opt.wrong b { background: var(--bad); color: #0B2418; }
 .q-expl { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 1rem; }
-.q-expl strong { display: block; margin-bottom: 4px; font-family: var(--display); font-size: 1.15rem; }
+.q-expl strong { display: block; margin-bottom: 4px; font-size: 1.15rem; }
 .q-next { margin-top: 16px; }
 .q-review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .q-review li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .93rem; }
@@ -431,9 +420,8 @@ tr.goal td { background: var(--accent-soft); color: var(--accent-ink); font-weig
 /* ---------- подвал ---------- */
 .foot { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: .85rem; color: var(--muted); background: rgba(2, 14, 10, .55); }
 .foot p + p { margin-top: 8px; }
-.foot b { color: var(--ink); font-family: var(--display); font-size: 1rem; }
+.foot b { color: var(--ink); font-size: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

@@ -97,7 +97,10 @@ var Live = (function () {
       emit();
     });
   }
+  var sparkLoaded = false;
   function loadSpark() {   // 24 часовые свечи на каждую монету → маленький график
+    if (sparkLoaded) return;
+    sparkLoaded = true;
     COINS.forEach(function (c) {
       getJSON(REST + "klines?symbol=" + c[0] + "&interval=1h&limit=24").then(function (k) {
         state.spark[c[0]] = k.map(function (x) { return +x[4]; });
@@ -152,7 +155,10 @@ var Live = (function () {
   });
 
   function start(opts) {
-    if (started) return;
+    if (started) {          // курсы уже идут (переход между вкладками без перезагрузки)
+      if (opts && opts.spark) loadSpark();
+      return;
+    }
     started = true;
     loadFiat();
     loadRest().catch(function () {
@@ -200,6 +206,7 @@ var Live = (function () {
   return {
     COINS: COINS, FIAT: FIAT, state: state, start: start,
     on: function (fn) { listeners.push(fn); },
+    off: function (fn) { listeners = listeners.filter(function (f) { return f !== fn; }); },
     fmt: fmt, usd: usd, rubles: rubles, change: change, cls: cls, usdRub: usdRub, statusHTML: statusHTML,
   };
 })();

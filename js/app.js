@@ -753,7 +753,7 @@
       if (act === "del") { S.goals.list.splice(i, 1); }
       else if (act === "plan") {   // перенести цель на страницу «Накопления»
         Object.assign(S.goal, { name: x.name, price: x.price, start: x.saved, monthly: x.monthly });
-        save(); location.href = "index.html"; return;
+        save(); navigate("index.html"); return;
       } else if (act === "add") {
         var inp = document.getElementById("add" + i), e = [];
         var v = parseNum(inp ? inp.value : "", 0, 0, 1e8, false, e, "Сумма");
@@ -849,47 +849,69 @@
     },
   };
 
-  /* ================================================================ ЗАПУСК СТРАНИЦЫ */
-  // Плавный уход со страницы для браузеров без View Transitions (там анимацию делает CSS)
-  if (!("onpagereveal" in window)) {
-    document.addEventListener("click", function (ev) {
-      var a = ev.target.closest && ev.target.closest(".nav a, .brand");
-      if (!a || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.getAttribute("aria-current")) return;
-      ev.preventDefault();
-      document.body.classList.add("leaving");
-      setTimeout(function () { location.href = a.href; }, 170);
-    });
-    window.addEventListener("pageshow", function () { document.body.classList.remove("leaving"); });
-  }
+  /* ================================================================ ЗАПУСК СТРАНИЦЫ
+     Вкладки переключаются без перезагрузки: скрипт берёт с сервера нужную страницу и заменяет только
+     содержимое (main). Фон, монеты, шапка и курсы остаются на месте и не начинают всё заново. */
+  var key, page, form, box, liveFn = null, timer = null;
+  var tip = document.getElementById("tip");
 
-  var key = document.body.getAttribute("data-page");
-  var page = PAGES[key];
-  var form = document.getElementById("form"), box = document.getElementById("results"), tip = document.getElementById("tip");
-  if (typeof Live !== "undefined") Live.start({ spark: key === "rates" });   // курсы в строке вверху
-  if (!page || !form || !box) return;
-  if (S.rates.amount === null) S.rates.amount = S.goal.price;
-  F.setTaxFree(S.tax.free);         // необлагаемая сумма процентов (меняется на вкладке «Вклады»)
-  if (page.live) Live.on(page.live);
-
-  form.innerHTML = page.form();
-  box.innerHTML = page.results([]);
-
-  // «Сравнить» у вклада Сбера: переносим его название в третий вклад формы и ставим курсор в поле ставки
-  box.addEventListener("click", function (ev) {
-    var b = ev.target.closest && ev.target.closest("[data-fill]");
-    if (!b || key !== "deposits") return;
-    var o = SBER.deposits[+b.getAttribute("data-fill")], slot = S.deposits.offers.length - 1;
-    S.deposits.offers[slot] = { name: o.name.replace(/[«»]/g, "").slice(0, 30), rate: S.deposits.offers[slot].rate, cap: S.deposits.offers[slot].cap };
-    save();
+  function mount(k) {                   // нарисовать форму и результаты вкладки k
+    key = k; page = PAGES[k];
+    form = document.getElementById("form"); box = document.getElementById("results");
+    if (liveFn && typeof Live !== "undefined") { Live.off(liveFn); liveFn = null; }
+    if (typeof Live !== "undefined") Live.start({ spark: k === "rates" });   // курсы в строке вверху
+    if (!page || !form || !box) return;
+    if (S.rates.amount === null) S.rates.amount = S.goal.price;
+    F.setTaxFree(S.tax.free);         // необлагаемая сумма процентов (меняется на вкладке «Вклады»)
+    if (page.live) { liveFn = page.live; Live.on(liveFn); }
     form.innerHTML = page.form();
     box.innerHTML = page.results([]);
-    var fs = form.querySelectorAll(".offer")[slot], inp = document.getElementById("dep-rate" + slot);
-    if (fs) fs.classList.add("filled");
-    if (inp) { inp.focus(); inp.select(); inp.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    bind();
+  }
+
+  // Переход на другую вкладку: загружаем страницу, меняем содержимое, заголовок вкладки браузера и меню
+  function samePath(a, b) { return a.replace(/\/$/, "/index.html") === b.replace(/\/$/, "/index.html"); }
+  function go(url, push) {
+    var u = new URL(url, location.href);
+    fetch(u.pathname, { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var main = doc.querySelector("main"), k = doc.body.getAttribute("data-page");
+      if (!main || !PAGES[k]) throw new Error("нет страницы");
+      if (push) history.pushState({ page: k }, "", u.pathname);
+      document.title = doc.title;
+      var d1 = document.querySelector('meta[name="description"]'), d2 = doc.querySelector('meta[name="description"]');
+      if (d1 && d2) d1.setAttribute("content", d2.getAttribute("content"));
+      document.body.setAttribute("data-page", k);
+      document.querySelectorAll(".nav a").forEach(function (a) {
+        if (samePath(new URL(a.href).pathname, u.pathname)) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+      main = document.adoptNode(main);
+      main.classList.add("enter");
+      document.querySelector("main").replaceWith(main);
+      tip.hidden = true;
+      window.scrollTo(0, 0);
+      var h1 = main.querySelector("h1");
+      if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }   // для экранных дикторов
+      mount(k);
+    }).catch(function () { location.href = u.href; });   // что-то пошло не так — обычный переход
+  }
+  function navigate(url) { go(url, true); }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("a[href]");
+    if (!a || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || a.target) return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || u.hash || !/\/([\w-]+\.html)?$/.test(u.pathname)) return;
+    ev.preventDefault();
+    if (samePath(u.pathname, location.pathname)) return;
+    go(u.href, true);
   });
+  window.addEventListener("popstate", function () { go(location.href, false); });   // кнопки «назад» и «вперёд»
 
   // пересчёт: читаем форму → сохраняем → рисуем результаты заново
-  var timer = null;
   function recalc() {
     var errs = [];
     page.read(form, errs);
@@ -897,28 +919,48 @@
     box.innerHTML = page.results(errs);
     tip.hidden = true;
   }
-  form.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(recalc, 200); });
-  form.addEventListener("change", recalc);
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (!page.onSubmit) return recalc();
-    var errs = [];
-    page.read(form, errs);
-    if (page.onSubmit(form, errs)) form.innerHTML = page.form();   // цель добавлена — очищаем форму
-    save();
-    box.innerHTML = page.results(errs);
-  });
-  // кнопки внутри результатов (мои цели, викторина) и в форме (викторина: «Начать заново»)
   function rerender(withForm) { if (withForm) form.innerHTML = page.form(); box.innerHTML = page.results([]); }
-  if (page.onClick) {
-    box.addEventListener("click", function (ev) { page.onClick(ev, rerender); });
-    form.addEventListener("click", function (ev) { page.onClick(ev, rerender); });
-    box.addEventListener("keydown", function (ev) {   // Enter в поле «Сумма» у цели = «Внести»
-      if (ev.key !== "Enter" || !ev.target.id || ev.target.id.indexOf("add") !== 0) return;
-      ev.preventDefault();
-      var b = box.querySelector('[data-act="add"][data-i="' + ev.target.id.slice(3) + '"]');
-      if (b) b.click();
+
+  // обработчики для формы и результатов текущей вкладки (элементы новые после каждого перехода)
+  function bind() {
+    // «Сравнить» у вклада Сбера: переносим его название в третий вклад формы и ставим курсор в поле ставки
+    box.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-fill]");
+      if (!b || key !== "deposits") return;
+      var o = SBER.deposits[+b.getAttribute("data-fill")], slot = S.deposits.offers.length - 1;
+      S.deposits.offers[slot] = { name: o.name.replace(/[«»]/g, "").slice(0, 30), rate: S.deposits.offers[slot].rate, cap: S.deposits.offers[slot].cap };
+      save();
+      form.innerHTML = page.form();
+      box.innerHTML = page.results([]);
+      var fs = form.querySelectorAll(".offer")[slot], inp = document.getElementById("dep-rate" + slot);
+      if (fs) fs.classList.add("filled");
+      if (inp) { inp.focus(); inp.select(); inp.scrollIntoView({ behavior: "smooth", block: "center" }); }
     });
+    form.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(recalc, 200); });
+    form.addEventListener("change", recalc);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!page.onSubmit) return recalc();
+      var errs = [];
+      page.read(form, errs);
+      if (page.onSubmit(form, errs)) form.innerHTML = page.form();   // цель добавлена — очищаем форму
+      save();
+      box.innerHTML = page.results(errs);
+    });
+    // кнопки внутри результатов (мои цели, викторина) и в форме (викторина: «Начать заново»)
+    if (page.onClick) {
+      box.addEventListener("click", function (ev) { page.onClick(ev, rerender); });
+      form.addEventListener("click", function (ev) { page.onClick(ev, rerender); });
+      box.addEventListener("keydown", function (ev) {   // Enter в поле «Сумма» у цели = «Внести»
+        if (ev.key !== "Enter" || !ev.target.id || ev.target.id.indexOf("add") !== 0) return;
+        ev.preventDefault();
+        var b = box.querySelector('[data-act="add"][data-i="' + ev.target.id.slice(3) + '"]');
+        if (b) b.click();
+      });
+    }
+    box.addEventListener("pointerover", tipOver);
+    box.addEventListener("pointermove", function (ev) { if (!tip.hidden) moveTip(ev); });
+    box.addEventListener("pointerout", function (ev) { if (ev.target.closest && ev.target.closest("rect.hit")) tip.hidden = true; });
   }
 
   // подсказка при наведении на график
@@ -929,7 +971,7 @@
     tip.style.left = x + "px";
     tip.style.top = y + "px";
   }
-  box.addEventListener("pointerover", function (ev) {
+  function tipOver(ev) {
     var r = ev.target.closest && ev.target.closest("rect.hit");
     if (!r) return;
     tip.innerHTML = "<b>Месяц " + r.getAttribute("data-month") + "</b>" + [["deposit", "Вклад"], ["piggy", "Копилка"], ["price", "Цена цели"]].map(function (p) {
@@ -937,7 +979,8 @@
     }).join("");
     tip.hidden = false;
     moveTip(ev);
-  });
-  box.addEventListener("pointermove", function (ev) { if (!tip.hidden) moveTip(ev); });
-  box.addEventListener("pointerout", function (ev) { if (ev.target.closest && ev.target.closest("rect.hit")) tip.hidden = true; });
+  }
+
+  history.replaceState({ page: document.body.getAttribute("data-page") }, "");
+  mount(document.body.getAttribute("data-page"));
 })();
