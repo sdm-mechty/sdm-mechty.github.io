@@ -10,15 +10,39 @@
 var Live = (function () {
   "use strict";
 
-  var COINS = [  // символ на бирже, тикер, название, id на CoinGecko, цвет значка
+  /* 20 самых крупных криптовалют по рыночной капитализации (CoinGecko, ноябрь 2026).
+     Стейблкоины, кроме самого популярного USDT, и токены фондов не берём.
+     Символ на бирже, тикер, название, id на CoinGecko, цвет значка[, 1 — цену переворачиваем]. */
+  var COINS = [
     ["BTCUSDT", "BTC", "Bitcoin", "bitcoin", "#F7A93B"],
     ["ETHUSDT", "ETH", "Ethereum", "ethereum", "#A8B5FF"],
-    ["TONUSDT", "TON", "Toncoin", "the-open-network", "#5CC4FF"],
-    ["SOLUSDT", "SOL", "Solana", "solana", "#C48CFF"],
+    ["USDCUSDT", "USDT", "Tether, стейблкоин", "tether", "#7FD8A9", 1],   // пары USDT/USD на бирже нет: 1 / (USDC в USDT)
     ["BNBUSDT", "BNB", "BNB", "binancecoin", "#F3D46B"],
     ["XRPUSDT", "XRP", "XRP", "ripple", "#D7E2DD"],
+    ["SOLUSDT", "SOL", "Solana", "solana", "#C48CFF"],
+    ["TRXUSDT", "TRX", "TRON", "tron", "#FF9C9C"],
+    ["HYPEUSDT", "HYPE", "Hyperliquid", "hyperliquid", "#9FF0D6"],
+    ["ZECUSDT", "ZEC", "Zcash", "zcash", "#F2C46D"],
     ["DOGEUSDT", "DOGE", "Dogecoin", "dogecoin", "#E6C97A"],
+    ["LINKUSDT", "LINK", "Chainlink", "chainlink", "#8FB2FF"],
+    ["ADAUSDT", "ADA", "Cardano", "cardano", "#9CC3FF"],
+    ["XLMUSDT", "XLM", "Stellar", "stellar", "#E0E6E3"],
+    ["BCHUSDT", "BCH", "Bitcoin Cash", "bitcoin-cash", "#A6E3A1"],
+    ["NEARUSDT", "NEAR", "NEAR Protocol", "near", "#CFE8DD"],
+    ["LTCUSDT", "LTC", "Litecoin", "litecoin", "#C9D3E0"],
+    ["AVAXUSDT", "AVAX", "Avalanche", "avalanche-2", "#FFB4B4"],
+    ["UNIUSDT", "UNI", "Uniswap", "uniswap", "#FFA6D5"],
+    ["GRAMUSDT", "GRAM", "Gram, бывший Toncoin", "the-open-network", "#5CC4FF"],
+    ["SUIUSDT", "SUI", "Sui", "sui", "#8FD3FF"],
   ];
+  var TICKER = ["BTCUSDT", "ETHUSDT", "GRAMUSDT", "SOLUSDT"];   // монеты в строке курсов вверху
+  var INV = {};   // символы, цену которых нужно перевернуть (USDT)
+  COINS.forEach(function (c) { if (c[5]) INV[c[0]] = true; });
+  // цена и изменение за сутки из данных биржи (для USDT — перевёрнутые)
+  function fromPair(sym, close, open) {
+    if (INV[sym]) { close = 1 / close; open = open ? 1 / open : 0; }
+    return [close, open ? (close - open) / open * 100 : 0];
+  }
   var FIAT = [["USD", "Доллар США"], ["EUR", "Евро"], ["CNY", "Китайский юань"], ["GBP", "Фунт стерлингов"],
               ["TRY", "Турецкая лира"], ["KZT", "Казахстанский тенге"], ["BYN", "Белорусский рубль"], ["AED", "Дирхам ОАЭ"]];
 
@@ -84,7 +108,7 @@ var Live = (function () {
   }
   function loadRest() {
     return getJSON(REST + "ticker/24hr?symbols=" + symbolsParam()).then(function (arr) {
-      arr.forEach(function (t) { setCoin(t.symbol, +t.lastPrice, +t.priceChangePercent); });
+      arr.forEach(function (t) { var v = fromPair(t.symbol, +t.lastPrice, +t.openPrice); setCoin(t.symbol, v[0], v[1]); });
       state.updated = new Date();
       emit();
     });
@@ -103,7 +127,7 @@ var Live = (function () {
     sparkLoaded = true;
     COINS.forEach(function (c) {
       getJSON(REST + "klines?symbol=" + c[0] + "&interval=1h&limit=24").then(function (k) {
-        state.spark[c[0]] = k.map(function (x) { return +x[4]; });
+        state.spark[c[0]] = k.map(function (x) { return INV[c[0]] ? 1 / +x[4] : +x[4]; });
         if (state.coins[c[0]]) state.spark[c[0]][state.spark[c[0]].length - 1] = state.coins[c[0]].price;
         emit();
       }).catch(function () {});
@@ -119,8 +143,8 @@ var Live = (function () {
     ws.onmessage = function (ev) {
       var m = JSON.parse(ev.data), d = m.data || m;
       if (!d || !d.s) return;
-      var c = +d.c, o = +d.o;
-      setCoin(d.s, c, o ? (c - o) / o * 100 : 0);   // изменение за 24 часа
+      var v = fromPair(d.s, +d.c, +d.o);
+      setCoin(d.s, v[0], v[1]);   // цена и изменение за 24 часа
       state.mode = "live";
       state.updated = new Date();
       wsFails = 0;
@@ -194,7 +218,7 @@ var Live = (function () {
       parts.push('<span class="t-item"><b>' + k + "</b><span>" + (f ? fmt(f.rate, 2) + NB + "₽" : "…") + "</span>" +
         (f ? '<span class="t-ch ' + cls(f.rate - f.prev) + '">' + change((f.rate - f.prev) / f.prev * 100) + "</span>" : "") + "</span>");
     });
-    COINS.slice(0, 4).forEach(function (c) {
+    COINS.filter(function (c) { return TICKER.indexOf(c[0]) >= 0; }).forEach(function (c) {
       var x = state.coins[c[0]];
       parts.push('<span class="t-item"><b>' + c[1] + '</b><span class="' + (x && x.dir > 0 ? "flash-up" : x && x.dir < 0 ? "flash-down" : "") + '">' + (x ? usd(x.price) : "…") + "</span>" +
         (x ? '<span class="t-ch ' + cls(x.change) + '">' + change(x.change) + "</span>" : "") + "</span>");

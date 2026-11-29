@@ -658,9 +658,10 @@
       var st = Live.state;
       return errorsBox(errs) +
         '<div class="stats three" id="conv">' + convHTML(st) + "</div>" +
-        '<div class="card"><div class="card-head"><h2 class="card-title">Криптовалюты</h2><span id="live-status">' + Live.statusHTML() + "</span></div>" +
+        '<div class="card"><div class="card-head"><h2 class="card-title">20 самых крупных криптовалют</h2><span id="live-status">' + Live.statusHTML() + "</span></div>" +
         '<div class="mkt" id="mkt-coins">' + coinRows(st) + "</div>" +
-        '<p class="fine">Цены с биржи Binance приходят каждую секунду, пока страница открыта. Рубли — по курсу доллара ЦБ, поэтому со знаком «≈».</p></div>' +
+        '<p class="fine">Порядок — по рыночной капитализации (стоимости всех монет) на CoinGecko в ноябре 2026 года. Цены с биржи Binance приходят каждую секунду, пока страница открыта. ' +
+        "Рубли — по курсу доллара ЦБ, поэтому со знаком «≈». USDT — стейблкоин: его цена держится около 1 доллара. Toncoin в 2026 году переименован в Gram.</p></div>" +
         '<div class="card"><div class="card-head"><h2 class="card-title">Курсы валют Банка России</h2><span class="hint" id="fx-date">' + fxDate(st) + "</span></div>" +
         '<div class="mkt" id="mkt-fx">' + fxRows(st) + "</div>" +
         '<p class="fine">Официальный курс ЦБ на день. В банке и обменнике валюту продают дороже, а покупают дешевле.</p></div>' +
